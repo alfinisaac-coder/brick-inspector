@@ -1,0 +1,2648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrickGuard QC — Brick Quality Inspection Software</title>
+  <style>
+    :root {
+      --bg-0: #0b0e13;
+      --bg-1: #121721;
+      --bg-2: #181f2c;
+      --bg-3: #20293a;
+      --border: #2b364b;
+      --border-strong: #3c4b68;
+      --text-0: #f1f5f9;
+      --text-1: #cbd5e1;
+      --text-2: #8a9bb5;
+      --clay: #e06d44;
+      --clay-soft: rgba(224, 109, 68, 0.16);
+      --pass: #22c55e;
+      --pass-soft: rgba(34, 197, 94, 0.15);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --fail: #ef4444;
+      --fail-soft: rgba(239, 68, 68, 0.16);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.15);
+      --violet: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #181e2c 0%, var(--bg-0) 55%);
+      color: var(--text-0);
+      font-family: var(--sans);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      background: rgba(18, 23, 33, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d85a32, #8c2d19);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 16px rgba(224, 109, 68, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand .subtitle {
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .field-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    .field-inline input {
+      background: transparent;
+      border: none;
+      color: var(--text-0);
+      font-family: var(--mono);
+      font-size: 12px;
+      width: 108px;
+      outline: none;
+    }
+
+    /* Buttons */
+    button, .btn {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-2);
+      color: var(--text-0);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--bg-3);
+      border-color: #54688d;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #dc6037, #b8421f);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    button.success {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    button.cyan-btn {
+      background: var(--cyan-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    button.active {
+      background: var(--clay-soft);
+      border-color: var(--clay);
+      color: #ffd0be;
+      box-shadow: 0 0 0 1px rgba(224, 109, 68, 0.35);
+    }
+
+    button.danger-ghost {
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-pass { background: var(--pass-soft); color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+    .badge-warn { background: var(--warn-soft); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    .badge-fail { background: var(--fail-soft); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .badge-info { background: var(--cyan-soft); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); }
+    .badge-neutral { background: var(--bg-3); color: var(--text-1); border-color: var(--border-strong); }
+
+    /* Severity Fusion Banner */
+    .fusion-ribbon {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .verdict-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(160deg, #161d2b, #111620);
+    }
+
+    .verdict-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-2);
+      font-weight: 700;
+    }
+
+    .severity-big {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 8px 0 6px;
+    }
+
+    .severity-big .num {
+      font-family: var(--mono);
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .severity-big .denom {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    .severity-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-3);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .severity-bar > div {
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease, background 0.3s ease;
+      border-radius: 999px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-tile {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-2);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-0);
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Section Headings */
+    .module-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .module-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mod-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--clay-soft);
+      color: #ffbfa6;
+      border: 1px solid rgba(224, 109, 68, 0.35);
+    }
+
+    .module-title h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .module-title p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    /* Module 01 */
+    .cv-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .preset-bar, .overlay-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .bar-label {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--text-2);
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+
+    .canvas-pair {
+      display: grid;
+      grid-template-columns: 0.72fr 1.28fr;
+      gap: 12px;
+    }
+
+    .canvas-box {
+      background: #0d1118;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .canvas-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-2);
+      font-weight: 600;
+    }
+
+    canvas.inspect-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 7px;
+      background: #0a0d12;
+      border: 1px solid #1f2736;
+    }
+
+    .cv-metrics-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .subpanel {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+    }
+
+    .subpanel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .subpanel-head h3 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mini-stat {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .mini-stat .lbl {
+      font-size: 10.5px;
+      color: var(--text-2);
+      text-transform: uppercase;
+    }
+
+    .mini-stat .val {
+      font-family: var(--mono);
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .zone-grid-mini {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .zone-cell {
+      border-radius: 7px;
+      padding: 6px 5px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-1);
+    }
+
+    .zone-cell .z-id {
+      color: var(--text-2);
+      font-size: 10px;
+    }
+
+    .zone-cell .z-de {
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .legend-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: 4px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    /* Two-column middle row: Acoustic + IS 3495 Calculators */
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    /* Module 02: Acoustic */
+    .tap-brick-map {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tap-zone-btn {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 11px 12px;
+      background: linear-gradient(145deg, #2b1a16, #1b1720);
+      border: 1px solid #593329;
+      border-radius: 10px;
+      text-align: left;
+      width: 100%;
+    }
+
+    .tap-zone-btn:hover {
+      border-color: var(--clay);
+      background: linear-gradient(145deg, #3a211b, #231b24);
+    }
+
+    .tap-zone-btn.tapped {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3);
+    }
+
+    .tap-zone-btn .tz-title {
+      font-size: 11.5px;
+      color: var(--text-2);
+      text-transform: uppercase;
+      font-family: var(--mono);
+    }
+
+    .tap-zone-btn .tz-q {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-0);
+    }
+
+    .tap-zone-btn .tz-f {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+    }
+
+    canvas.fft-canvas {
+      width: 100%;
+      height: 155px;
+      background: #0a0e14;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      display: block;
+    }
+
+    /* Module 03: IS 3495 Calculators */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .calc-card {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .calc-card.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .calc-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .inp-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .inp-group label {
+      font-size: 10.5px;
+      color: var(--text-2);
+    }
+
+    .inp-group input, .inp-group select {
+      background: var(--bg-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 5px 8px;
+      color: var(--text-0);
+      font-family: var(--mono);
+      font-size: 12px;
+      width: 100%;
+    }
+
+    .calc-result {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    /* Module 04: Fusion & Ledger */
+    .ledger-wrap {
+      margin-top: 16px;
+    }
+
+    .fusion-breakdown {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .weight-pill {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+
+    .weight-pill .wp-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-2);
+      margin-bottom: 5px;
+    }
+
+    .weight-pill .wp-bar {
+      height: 5px;
+      background: var(--bg-1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+
+    .weight-pill .wp-bar > div {
+      height: 100%;
+      background: var(--clay);
+      transition: width 0.25s ease;
+    }
+
+    .weight-pill .wp-val {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-0);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--bg-2);
+      color: var(--text-2);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1b2230;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #172030;
+      border: 1px solid var(--cyan);
+      color: var(--text-0);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1160px) {
+      .fusion-ribbon { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .cv-layout, .mid-grid { grid-template-columns: 1fr; }
+      .fusion-breakdown { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 720px) {
+      .canvas-pair { grid-template-columns: 1fr; }
+      .calc-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">BG</div>
+        <div>
+          <h1>BrickGuard QC <span class="badge badge-info" style="vertical-align: middle; margin-left: 6px;">IS 3495 / IS 1077 / ASTM C67</span></h1>
+          <div class="subtitle">Computer-Vision Surface &amp; Geometry Metrology • 3-Point Acoustic Tap Q-Factor • Combined Severity Fusion</div>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <label class="field-inline">Batch
+          <input id="batchIdInput" type="text" value="KILN-B42" />
+        </label>
+        <label class="field-inline">Sample
+          <input id="sampleIdInput" type="text" value="BRK-104" />
+        </label>
+        <button class="success" id="btnLogSample">+ Log to Batch Ledger</button>
+        <button class="primary" id="btnExportCsv">Export CSV Report</button>
+      </div>
+    </header>
+
+    <!-- Combined Severity Fusion & Live KPIs -->
+    <section class="fusion-ribbon">
+      <div class="card verdict-card">
+        <div class="verdict-header">
+          <span>Combined Severity Fusion</span>
+          <span id="overallVerdictBadge" class="badge badge-pass">PASS • CLASS 1</span>
+        </div>
+        <div class="severity-big">
+          <span class="num" id="overallSeverityNum">12</span>
+          <span class="denom">/ 100 severity index</span>
+        </div>
+        <div class="severity-bar"><div id="overallSeverityBar"></div></div>
+        <div style="font-size: 11.5px; color: var(--text-2);" id="verdictSummaryText">
+          All geometry, salt, color uniformity, acoustic, and IS 3495 lab checks within Class 1 tolerances.
+        </div>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; justify-content: center;">
+        <div class="kpi-grid">
+          <div class="kpi-tile">
+            <div class="kpi-label">Warpage Max Bow</div>
+            <div class="kpi-val" id="kpiWarpage">0.54 mm</div>
+            <div class="kpi-sub"><span>IS 3495 / C67</span><span id="kpiWarpageBadge" class="badge badge-pass">Pass</span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label">Salt Coverage</div>
+            <div class="kpi-val" id="kpiSalt">0.0%</div>
+            <div class="kpi-sub"><span>IS 3495 Pt 3</span><span id="kpiSaltBadge" class="badge badge-pass">Nil (0%)</span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label">Firing Uniformity</div>
+            <div class="kpi-val" id="kpiUniformity">96.4%</div>
+            <div class="kpi-sub"><span id="kpiDeltaE">ΔE 1.3</span><span id="kpiKilnBadge" class="badge badge-pass">Uniform</span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label">3-Pt Mean Q-Factor</div>
+            <div class="kpi-val" id="kpiAcousticQ">34.8</div>
+            <div class="kpi-sub"><span id="kpiAcousticHz">1940 Hz</span><span id="kpiAcousticBadge" class="badge badge-pass">Clear Ring</span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label">Compressive / Abs</div>
+            <div class="kpi-val" id="kpiLab">14.2 MPa</div>
+            <div class="kpi-sub"><span id="kpiAbs">Abs 12.1%</span><span id="kpiLabBadge" class="badge badge-pass">Class 12.5</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 01: Computer-Vision Surface & Geometry Inspection -->
+    <section class="card">
+      <div class="module-head">
+        <div class="module-title">
+          <span class="mod-tag">MODULE 01</span>
+          <div>
+            <h2>Computer-Vision Surface, Warpage, Efflorescence &amp; Color Firing Inspection</h2>
+            <p>Calibrated to 230 mm × 110 mm modular brick • Endpoint datum edge tracing • High-L / Low-S salt segmentation • 4×2 CIE L*a*b* ΔE grid</p>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <label class="btn" for="uploadTestImage" style="cursor: pointer;">Upload Test Photo</label>
+          <input id="uploadTestImage" type="file" accept="image/*" style="display: none;" />
+          <button id="btnWebcamCapture">Live Camera</button>
+          <button id="btnReanalyze" class="cyan-btn">Re-run CV Pipeline</button>
+        </div>
+      </div>
+
+      <!-- Presets -->
+      <div class="preset-bar">
+        <span class="bar-label">Test Presets:</span>
+        <button class="preset-btn active" data-preset="class1">Class 1 Ideal</button>
+        <button class="preset-btn" data-preset="warped_efflorescence">Sim Warped + Efflorescence</button>
+        <button class="preset-btn" data-preset="underfired">Under-Fired / Chalky</button>
+        <button class="preset-btn" data-preset="overfired">Over-Fired / Vitrified</button>
+        <button class="preset-btn" data-preset="hotspots">Uneven Kiln Hotspots</button>
+      </div>
+
+      <!-- Overlay Modes -->
+      <div class="overlay-bar">
+        <span class="bar-label">Canvas Overlay:</span>
+        <button class="overlay-btn active" data-overlay="all">All Overlays</button>
+        <button class="overlay-btn" data-overlay="clean">Clean Image</button>
+        <button class="overlay-btn" data-overlay="warpage">Warpage Curve</button>
+        <button class="overlay-btn" data-overlay="salt">Salt Mask</button>
+        <button class="overlay-btn" data-overlay="firing">Firing Zones</button>
+      </div>
+
+      <div class="cv-layout">
+        <!-- Left: Reference + Test Canvases -->
+        <div>
+          <div class="canvas-pair">
+            <div class="canvas-box">
+              <div class="canvas-box-head">
+                <span>Class 1 Reference Brick</span>
+                <span class="badge badge-neutral" id="refLabTag">L* 46.2 a* 23.1 b* 21.8</span>
+              </div>
+              <canvas id="refCanvas" class="inspect-canvas" width="460" height="260"></canvas>
+              <div class="legend-line">
+                <span>230 × 110 mm Clay Datum</span>
+                <span id="refUploadWrap" style="margin-left:auto;">
+                  <label for="uploadRefImage" style="color: var(--cyan); cursor: pointer; text-decoration: underline;">Replace Ref</label>
+                  <input id="uploadRefImage" type="file" accept="image/*" style="display:none;" />
+                </span>
+              </div>
+            </div>
+
+            <div class="canvas-box">
+              <div class="canvas-box-head">
+                <span id="testCanvasLabel">Test Brick Inspection (Preset: Class 1 Ideal)</span>
+                <span class="badge badge-info" id="calibrationTag">Scale: 3.00 px/mm</span>
+              </div>
+              <canvas id="testCanvas" class="inspect-canvas" width="760" height="400"></canvas>
+              <div class="legend-line">
+                <span><i class="dot" style="background:#38bdf8;"></i>Ideal Datum Line</span>
+                <span><i class="dot" style="background:#f59e0b;"></i>Bowed Edge Contour</span>
+                <span><i class="dot" style="background:#e879f9;"></i>Salt Mask (High-L/Low-S)</span>
+                <span><i class="dot" style="background:#22c55e;"></i>4×2 CIE L*a*b* Grid</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden live video for optional webcam capture -->
+          <div id="webcamDrawer" style="display:none; margin-top: 10px; padding: 10px; background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; align-items: center; gap: 12px;">
+            <video id="webcamVideo" autoplay playsinline muted style="width: 200px; border-radius: 7px; border: 1px solid var(--border);"></video>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div style="font-size:12px; color:var(--text-1);">Align modular brick horizontally inside the frame, then capture.</div>
+              <div style="display:flex; gap:8px;">
+                <button class="primary" id="btnSnapWebcam">Capture Frame &amp; Analyze</button>
+                <button id="btnStopWebcam">Close Camera</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Detailed CV Analysis Panels -->
+        <div class="cv-metrics-stack">
+          <!-- 1. Warpage -->
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <h3>1. Visual Warpage &amp; Flatness (IS 3495 / ASTM C67)</h3>
+              <span id="warpageStatusBadge" class="badge badge-pass">PASS (≤ 2.0 mm)</span>
+            </div>
+            <div class="metric-row">
+              <div class="mini-stat">
+                <div class="lbl">Top Edge Bow</div>
+                <div class="val" id="valTopBow">0.48 mm</div>
+              </div>
+              <div class="mini-stat">
+                <div class="lbl">Bottom Edge Bow</div>
+                <div class="val" id="valBotBow">0.54 mm</div>
+              </div>
+              <div class="mini-stat">
+                <div class="lbl">Max Deflection</div>
+                <div class="val" id="valMaxBow" style="color: var(--cyan);">0.54 mm</div>
+              </div>
+            </div>
+            <div style="font-size: 11px; color: var(--text-2); margin-top: 7px;">
+              Thresholds: ≤ 2.0 mm Pass • 2.1–3.5 mm Warning • &gt; 3.5 mm Reject
+            </div>
+          </div>
+
+          <!-- 2. Efflorescence -->
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <h3>2. Visual Efflorescence Salt Coverage (IS 3495 Part 3)</h3>
+              <span id="saltStatusBadge" class="badge badge-pass">NIL (0%)</span>
+            </div>
+            <div class="metric-row">
+              <div class="mini-stat">
+                <div class="lbl">Salt Coverage</div>
+                <div class="val" id="valSaltPct">0.0%</div>
+              </div>
+              <div class="mini-stat">
+                <div class="lbl">IS 3495 Class</div>
+                <div class="val" id="valSaltClass">Nil</div>
+              </div>
+              <div class="mini-stat">
+                <div class="lbl">Lab Sync</div>
+                <div class="val" style="color: #86efac; font-size: 12px;">Auto-Synced</div>
+              </div>
+            </div>
+            <div style="font-size: 11px; color: var(--text-2); margin-top: 7px;">
+              Bands: Nil (0%) • Slight (&lt;10%) • Moderate (10–50%) • Heavy (&gt;50%)
+            </div>
+          </div>
+
+          <!-- 3. Color & Kiln Firing Uniformity -->
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <h3>3. Color &amp; Kiln Firing Uniformity (CIE L*a*b* ΔE)</h3>
+              <span id="kilnDiagBadge" class="badge badge-pass">Uniformly Fired</span>
+            </div>
+            <div class="metric-row">
+              <div class="mini-stat">
+                <div class="lbl">Uniformity</div>
+                <div class="val" id="valUniformity">96.4%</div>
+              </div>
+              <div class="mini-stat">
+                <div class="lbl">Mean ΔE</div>
+                <div class="val" id="valMeanDE">1.32</div>
+              </div>
+              <div class="mini-stat">
+                <div class="lbl">Max Zone ΔE</div>
+                <div class="val" id="valMaxDE">1.95</div>
+              </div>
+            </div>
+            <div class="zone-grid-mini" id="zoneGridMini"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 02 & MODULE 03 -->
+    <div class="mid-grid">
+      <!-- MODULE 02: 3-Point Acoustic Tap Mapping & Q-Factor -->
+      <section class="card">
+        <div class="module-head">
+          <div class="module-title">
+            <span class="mod-tag">MODULE 02</span>
+            <div>
+              <h2>3-Point Acoustic Tap Mapping &amp; Q-Factor Resonance</h2>
+              <p>Click zones to synthesize acoustic ring or capture live microphone tap impulse</p>
+            </div>
+          </div>
+          <div style="display:flex; gap:7px; flex-wrap:wrap;">
+            <button id="btnAutoTapAll" class="cyan-btn">Run 3-Pt Tap</button>
+            <button id="btnMicTap">Mic Listen: OFF</button>
+          </div>
+        </div>
+
+        <div class="tap-brick-map">
+          <button class="tap-zone-btn tapped" data-tap="0" id="tapBtn0">
+            <span class="tz-title">Pt 1 • Left End</span>
+            <span class="tz-q" id="tapQ0">Q = 35.4</span>
+            <span class="tz-f" id="tapF0">1955 Hz • Δf 55 Hz</span>
+          </button>
+          <button class="tap-zone-btn tapped" data-tap="1" id="tapBtn1">
+            <span class="tz-title">Pt 2 • Center</span>
+            <span class="tz-q" id="tapQ1">Q = 34.2</span>
+            <span class="tz-f" id="tapF1">1920 Hz • Δf 56 Hz</span>
+          </button>
+          <button class="tap-zone-btn tapped" data-tap="2" id="tapBtn2">
+            <span class="tz-title">Pt 3 • Right End</span>
+            <span class="tz-q" id="tapQ2">Q = 34.8</span>
+            <span class="tz-f" id="tapF2">1945 Hz • Δf 56 Hz</span>
+          </button>
+        </div>
+
+        <canvas id="fftCanvas" class="fft-canvas" width="600" height="170"></canvas>
+
+        <div class="metric-row" style="margin-top: 10px;">
+          <div class="mini-stat">
+            <div class="lbl">Mean Q-Factor</div>
+            <div class="val" id="valMeanQ">34.8</div>
+          </div>
+          <div class="mini-stat">
+            <div class="lbl">Q-Spread (Max-Min)</div>
+            <div class="val" id="valSpreadQ">1.2</div>
+          </div>
+          <div class="mini-stat">
+            <div class="lbl">Acoustic Diagnosis</div>
+            <div class="val" id="valAcousticDiag" style="font-size: 12px; color: #86efac;">Clear Ring</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODULE 03: IS 3495 / IS 1077 Lab Calculators -->
+      <section class="card">
+        <div class="module-head">
+          <div class="module-title">
+            <span class="mod-tag">MODULE 03</span>
+            <div>
+              <h2>IS 3495 / IS 1077 Lab Calculators</h2>
+              <p>Compressive strength, 24h water absorption, synced efflorescence &amp; warpage, modular dimensions</p>
+            </div>
+          </div>
+          <span class="badge badge-info" id="is1077ClassTag">IS 1077: Class 12.5</span>
+        </div>
+
+        <div class="calc-grid">
+          <!-- Part 1: Compressive Strength -->
+          <div class="calc-card">
+            <div class="subpanel-head" style="margin-bottom:0;">
+              <h3>IS 3495 Pt 1 • Compressive Strength</h3>
+              <span class="badge badge-pass" id="compBadge">PASS</span>
+            </div>
+            <div class="calc-inputs">
+              <div class="inp-group">
+                <label>Max Load at Failure (kN)</label>
+                <input id="inpLoadKn" type="number" step="1" min="1" value="360" />
+              </div>
+              <div class="inp-group">
+                <label>Bed Area L×B (mm²)</label>
+                <input id="inpBedArea" type="number" step="50" min="1000" value="25300" />
+              </div>
+            </div>
+            <div class="calc-result">
+              <span>Strength: <strong id="outCompMpa">14.23 MPa</strong></span>
+              <span id="outCompClass" style="color: var(--cyan);">Class 12.5</span>
+            </div>
+          </div>
+
+          <!-- Part 2: Water Absorption -->
+          <div class="calc-card">
+            <div class="subpanel-head" style="margin-bottom:0;">
+              <h3>IS 3495 Pt 2 • Water Absorption</h3>
+              <span class="badge badge-pass" id="absBadge">PASS (≤20%)</span>
+            </div>
+            <div class="calc-inputs">
+              <div class="inp-group">
+                <label>Dry Weight M₁ (g)</label>
+                <input id="inpDryG" type="number" step="5" min="500" value="2950" />
+              </div>
+              <div class="inp-group">
+                <label>Wet 24h Weight M₂ (g)</label>
+                <input id="inpWetG" type="number" step="5" min="500" value="3307" />
+              </div>
+            </div>
+            <div class="calc-result">
+              <span>Absorption: <strong id="outAbsPct">12.10%</strong></span>
+              <span id="outAbsNote" style="color: #86efac;">Class &gt;12.5 Limit ≤15%</span>
+            </div>
+          </div>
+
+          <!-- Part 3: Efflorescence (Auto-Synced) -->
+          <div class="calc-card">
+            <div class="subpanel-head" style="margin-bottom:0;">
+              <h3>IS 3495 Pt 3 • Efflorescence</h3>
+              <span class="badge badge-info" id="effSyncModeBadge">CV SYNCED</span>
+            </div>
+            <div class="calc-inputs">
+              <div class="inp-group">
+                <label>Mode</label>
+                <select id="selEffMode">
+                  <option value="auto" selected>Auto-Sync from Module 01</option>
+                  <option value="manual">Manual Lab Override</option>
+                </select>
+              </div>
+              <div class="inp-group">
+                <label>Efflorescence Class</label>
+                <select id="selEffManual" disabled>
+                  <option value="Nil">Nil (0%)</option>
+                  <option value="Slight">Slight (&lt;10%)</option>
+                  <option value="Moderate">Moderate (10–50%)</option>
+                  <option value="Heavy">Heavy (&gt;50%)</option>
+                </select>
+              </div>
+            </div>
+            <div class="calc-result">
+              <span>Salt Coverage: <strong id="outEffPct">0.0%</strong></span>
+              <span id="outEffClass" class="badge badge-pass">Nil (0%)</span>
+            </div>
+          </div>
+
+          <!-- Part 4 & IS 1077 Dimensions -->
+          <div class="calc-card">
+            <div class="subpanel-head" style="margin-bottom:0;">
+              <h3>IS 3495 Pt 4 &amp; IS 1077 Dimensions</h3>
+              <span class="badge badge-pass" id="dimBadge">IN TOLERANCE</span>
+            </div>
+            <div class="calc-inputs">
+              <div class="inp-group">
+                <label>20-Brick Length Total (mm)</label>
+                <input id="inpDim20L" type="number" step="1" value="4605" />
+              </div>
+              <div class="inp-group">
+                <label>20-Brick Width Total (mm)</label>
+                <input id="inpDim20W" type="number" step="1" value="2204" />
+              </div>
+            </div>
+            <div class="calc-result">
+              <span>CV Bow: <strong id="outSyncBow">0.54 mm</strong></span>
+              <span id="outDimInfo" style="color: var(--text-2);">Nom: 4600×2200 mm</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- MODULE 04: Combined Severity Fusion Breakdown & Batch Inspection Ledger -->
+    <section class="card ledger-wrap">
+      <div class="module-head">
+        <div class="module-title">
+          <span class="mod-tag">MODULE 04</span>
+          <div>
+            <h2>Severity Fusion Breakdown &amp; Batch Inspection Ledger</h2>
+            <p>Multi-modal defect fusion across CV geometry, salt segmentation, CIE L*a*b* firing, 3-point Q-factor &amp; IS 3495 lab tests</p>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <span class="badge badge-neutral" id="ledgerStatsTag">2 Logged • 50% Pass Rate</span>
+          <button id="btnClearLedger" class="danger-ghost">Clear Ledger</button>
+          <button id="btnExportCsv2" class="primary">Download Batch CSV</button>
+        </div>
+      </div>
+
+      <div class="fusion-breakdown" id="fusionBreakdown"></div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Sample ID</th>
+              <th>Batch</th>
+              <th>Source / Preset</th>
+              <th>Max Bow (mm)</th>
+              <th>Warpage</th>
+              <th>Salt %</th>
+              <th>Efflorescence</th>
+              <th>Uniformity %</th>
+              <th>Mean ΔE</th>
+              <th>Kiln Diagnosis</th>
+              <th>Mean Q</th>
+              <th>Strength</th>
+              <th>Abs %</th>
+              <th>Severity</th>
+              <th>Verdict</th>
+              <th>Act</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // 1. State & Constants
+      // =========================================================================
+      const BRICK_SPEC = { lengthMm: 230, widthMm: 110 };
+
+      const state = {
+        preset: "class1",
+        sourceLabel: "Preset: Class 1 Ideal",
+        overlay: "all",
+        refLab: { L: 46.0, a: 23.0, b: 21.5 },
+        refRgb: { r: 168, g: 82, b: 56 },
+        cv: {
+          topBowMm: 0.48,
+          botBowMm: 0.54,
+          maxBowMm: 0.54,
+          warpageStatus: "Pass",
+          saltPct: 0.0,
+          saltClass: "Nil",
+          firingUniformityPct: 96.4,
+          meanDeltaE: 1.32,
+          maxDeltaE: 1.95,
+          kilnDiagnosis: "Uniformly Fired",
+          zones: [], // 8 zones (4x2)
+          analysisData: null, // cached contours & masks for instant overlay switching
+          scalePxPerMm: 3.0
+        },
+        acoustic: {
+          points: [
+            { name: "Left End", f0: 1955, df: 55, q: 35.5 },
+            { name: "Center", f0: 1920, df: 56, q: 34.3 },
+            { name: "Right End", f0: 1945, df: 56, q: 34.7 }
+          ],
+          activeIdx: 0,
+          meanQ: 34.8,
+          spreadQ: 1.2,
+          diagnosis: "Clear Ring",
+          micActive: false,
+          micStream: null,
+          audioCtx: null
+        },
+        lab: {
+          compMpa: 14.23,
+          compClass: "Class 12.5",
+          absPct: 12.10,
+          absPass: true,
+          effMode: "auto",
+          effClass: "Nil",
+          dimInTolerance: true
+        },
+        fusion: {
+          score: 10,
+          verdict: "PASS",
+          verdictLabel: "PASS • CLASS 1",
+          parts: []
+        },
+        ledger: []
+      };
+
+      const PRESET_LABELS = {
+        class1: "Class 1 Ideal",
+        warped_efflorescence: "Sim Warped + Efflorescence",
+        underfired: "Under-Fired / Chalky",
+        overfired: "Over-Fired / Vitrified",
+        hotspots: "Uneven Kiln Hotspots"
+      };
+
+      // Offscreen canvas holding the clean un-annotated test brick pixels
+      const cleanTestCanvas = document.createElement("canvas");
+      cleanTestCanvas.width = 760;
+      cleanTestCanvas.height = 400;
+      const cleanTestCtx = cleanTestCanvas.getContext("2d", { willReadFrequently: true });
+
+      const refCanvas = document.getElementById("refCanvas");
+      const refCtx = refCanvas.getContext("2d", { willReadFrequently: true });
+
+      const testCanvas = document.getElementById("testCanvas");
+      const testCtx = testCanvas.getContext("2d", { willReadFrequently: true });
+
+      const fftCanvas = document.getElementById("fftCanvas");
+      const fftCtx = fftCanvas.getContext("2d");
+
+      // =========================================================================
+      // 2. Color Science Helpers (sRGB <-> CIE L*a*b* & Luminance/Saturation)
+      // =========================================================================
+      function srgbToLinear(c) {
+        const v = c / 255;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      }
+
+      function rgbToLab(r, g, b) {
+        const rl = srgbToLinear(r);
+        const gl = srgbToLinear(g);
+        const bl = srgbToLinear(b);
+        // D65 illuminant
+        let x = (rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375) / 0.95047;
+        let y = (rl * 0.2126729 + gl * 0.7151522 + bl * 0.0721750) / 1.00000;
+        let z = (rl * 0.0193339 + gl * 0.1191920 + bl * 0.9503041) / 1.08883;
+
+        const f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+        x = f(x); y = f(y); z = f(z);
+
+        return {
+          L: 116 * y - 16,
+          a: 500 * (x - y),
+          b: 200 * (y - z)
+        };
+      }
+
+      function deltaE76(lab1, lab2) {
+        const dL = lab1.L - lab2.L;
+        const da = lab1.a - lab2.a;
+        const db = lab1.b - lab2.b;
+        return Math.sqrt(dL * dL + da * da + db * db);
+      }
+
+      function rgbLuminance(r, g, b) {
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      }
+
+      function rgbSaturationHSV(r, g, b) {
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        return max === 0 ? 0 : (max - min) / max;
+      }
+
+      function seededNoise(x, y, seed = 1) {
+        const n = Math.sin(x * 12.9898 + y * 78.233 + seed * 43.12) * 43758.5453;
+        return n - Math.floor(n);
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      // =========================================================================
+      // 3. Procedural Reference & Test Brick Generator
+      // =========================================================================
+      function drawReferenceBrick() {
+        const W = refCanvas.width, H = refCanvas.height;
+        refCtx.fillStyle = "#0e131b";
+        refCtx.fillRect(0, 0, W, H);
+
+        const bx = 25, by = 22, bw = W - 50, bh = H - 44;
+        const img = refCtx.createImageData(bw, bh);
+        const data = img.data;
+        for (let y = 0; y < bh; y++) {
+          for (let x = 0; x < bw; x++) {
+            const idx = (y * bw + x) * 4;
+            const grain = (seededNoise(x * 0.4, y * 0.4, 7) - 0.5) * 18;
+            const micro = (seededNoise(x, y, 13) - 0.5) * 10;
+            // Subtle frog recess shading in center
+            const fx = Math.abs(x / bw - 0.5);
+            const fy = Math.abs(y / bh - 0.5);
+            const inFrog = fx < 0.28 && fy < 0.22;
+            const shade = inFrog ? -12 : 0;
+
+            data[idx] = clampByte(168 + grain + micro + shade);
+            data[idx + 1] = clampByte(82 + grain * 0.55 + micro * 0.5 + shade * 0.6);
+            data[idx + 2] = clampByte(56 + grain * 0.4 + micro * 0.4 + shade * 0.4);
+            data[idx + 3] = 255;
+          }
+        }
+        refCtx.putImageData(img, bx, by);
+        computeReferenceClayStats();
+      }
+
+      function computeReferenceClayStats() {
+        const W = refCanvas.width, H = refCanvas.height;
+        const data = refCtx.getImageData(0, 0, W, H).data;
+        // Sample center 60% of reference canvas
+        const x0 = Math.floor(W * 0.2), x1 = Math.floor(W * 0.8);
+        const y0 = Math.floor(H * 0.2), y1 = Math.floor(H * 0.8);
+        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const i = (y * W + x) * 4;
+            rSum += data[i];
+            gSum += data[i + 1];
+            bSum += data[i + 2];
+            count++;
+          }
+        }
+        const r = rSum / count, g = gSum / count, b = bSum / count;
+        state.refRgb = { r, g, b };
+        state.refLab = rgbToLab(r, g, b);
+        document.getElementById("refLabTag").textContent =
+          `L* ${state.refLab.L.toFixed(1)} a* ${state.refLab.a.toFixed(1)} b* ${state.refLab.b.toFixed(1)}`;
+      }
+
+      function clampByte(v) {
+        return Math.max(0, Math.min(255, Math.round(v)));
+      }
+
+      function renderPresetBrick(preset) {
+        const W = cleanTestCanvas.width, H = cleanTestCanvas.height;
+        const ctx = cleanTestCtx;
+        ctx.fillStyle = "#0e131b";
+        ctx.fillRect(0, 0, W, H);
+
+        // Calibrated 230mm x 110mm at 3 px/mm => 690 x 330 px inside 760 x 400 canvas
+        const x0 = 35, x1 = 725; // width = 690 px = 230 mm
+        const y0 = 35, y1 = 365; // height = 330 px = 110 mm
+        const bw = x1 - x0;
+
+        // Preset deformation & firing parameters
+        let topBowPx = 1.6, botBowPx = 1.8;
+        let baseR = 168, baseG = 82, baseB = 56;
+        let saltIntensity = 0; // 0..1
+        let hotspotStrength = 0;
+
+        if (preset === "class1") {
+          topBowPx = 1.4; botBowPx = 1.7; // ~0.5 mm
+        } else if (preset === "warped_efflorescence") {
+          topBowPx = 13.5; botBowPx = -11.0; // ~4.5 mm bow (Reject >3.5mm)
+          saltIntensity = 0.27; // ~22-28% moderate efflorescence
+          hotspotStrength = 0.75;
+        } else if (preset === "underfired") {
+          topBowPx = 7.5; botBowPx = 6.2; // ~2.5 mm bow (Warning)
+          baseR = 205; baseG = 134; baseB = 104; // Chalky pale salmon
+          saltIntensity = 0.06;
+        } else if (preset === "overfired") {
+          topBowPx = 9.3; botBowPx = -7.8; // ~3.1 mm bow (Warning)
+          baseR = 104; baseG = 46; baseB = 34; // Dark vitrified
+          hotspotStrength = 0.35;
+        } else if (preset === "hotspots") {
+          topBowPx = 4.8; botBowPx = 4.2; // ~1.6 mm Pass
+          saltIntensity = 0.08;
+          hotspotStrength = 1.25;
+        }
+
+        const img = ctx.createImageData(W, H);
+        const data = img.data;
+
+        // Fill dark background first
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = 14; data[i + 1] = 19; data[i + 2] = 27; data[i + 3] = 255;
+        }
+
+        // Salt deposit blobs (deterministic positions)
+        const saltBlobs = [
+          { cx: 0.22, cy: 0.28, rx: 0.12, ry: 0.15 },
+          { cx: 0.56, cy: 0.72, rx: 0.16, ry: 0.14 },
+          { cx: 0.78, cy: 0.35, rx: 0.13, ry: 0.18 },
+          { cx: 0.35, cy: 0.55, rx: 0.10, ry: 0.11 },
+          { cx: 0.85, cy: 0.74, rx: 0.09, ry: 0.10 }
+        ];
+
+        for (let x = x0; x <= x1; x++) {
+          const u = (x - x0) / bw; // 0..1
+          const arch = Math.sin(u * Math.PI);
+          const jitterT = (seededNoise(x * 0.25, 1, 9) - 0.5) * 1.1;
+          const jitterB = (seededNoise(x * 0.25, 2, 11) - 0.5) * 1.1;
+          const curTop = Math.round(y0 + topBowPx * arch + jitterT);
+          const curBot = Math.round(y1 + botBowPx * arch + jitterB);
+
+          for (let y = curTop; y <= curBot; y++) {
+            if (y < 0 || y >= H) continue;
+            const v = (y - curTop) / Math.max(1, curBot - curTop);
+
+            const grain = (seededNoise(x * 0.38, y * 0.38, 21) - 0.5) * 19;
+            const micro = (seededNoise(x, y, 5) - 0.5) * 9;
+
+            // Subtle frog shadow
+            const inFrog = Math.abs(u - 0.5) < 0.26 && Math.abs(v - 0.5) < 0.21;
+            const frogShade = inFrog ? -10 : 0;
+
+            let r = baseR + grain + micro + frogShade;
+            let g = baseG + grain * 0.55 + micro * 0.5 + frogShade * 0.6;
+            let b = baseB + grain * 0.4 + micro * 0.4 + frogShade * 0.4;
+
+            // Kiln hotspots / vitrified scorched left or center pockets
+            if (hotspotStrength > 0) {
+              const hotA = Math.exp(-((u - 0.76) ** 2 / 0.025 + (v - 0.30) ** 2 / 0.06));
+              const hotB = Math.exp(-((u - 0.18) ** 2 / 0.03 + (v - 0.72) ** 2 / 0.07));
+              r += hotspotStrength * (-48 * hotA + 34 * hotB);
+              g += hotspotStrength * (-34 * hotA + 28 * hotB);
+              b += hotspotStrength * (-22 * hotA + 25 * hotB);
+            }
+
+            // Whitish soluble salt efflorescence deposits (high luminance, low saturation)
+            if (saltIntensity > 0) {
+              let blobMask = 0;
+              const maxBlobs = saltIntensity > 0.15 ? 5 : 2;
+              for (let k = 0; k < maxBlobs; k++) {
+                const bl = saltBlobs[k];
+                const d = ((u - bl.cx) / bl.rx) ** 2 + ((v - bl.cy) / bl.ry) ** 2;
+                const fuzz = seededNoise(x * 0.16, y * 0.16, 40 + k) * 0.55;
+                if (d + fuzz < 1.15) {
+                  blobMask = Math.max(blobMask, Math.min(1, (1.15 - (d + fuzz)) * 1.4));
+                }
+              }
+              if (blobMask > 0.18) {
+                const mix = Math.min(0.92, blobMask * (0.72 + saltIntensity));
+                const saltTone = 232 + (seededNoise(x * 0.5, y * 0.5, 99) - 0.5) * 16;
+                r = r * (1 - mix) + saltTone * mix;
+                g = g * (1 - mix) + (saltTone - 3) * mix;
+                b = b * (1 - mix) + (saltTone - 8) * mix;
+              }
+            }
+
+            const idx = (y * W + x) * 4;
+            data[idx] = clampByte(r);
+            data[idx + 1] = clampByte(g);
+            data[idx + 2] = clampByte(b);
+            data[idx + 3] = 255;
+          }
+        }
+
+        ctx.putImageData(img, 0, 0);
+      }
+
+      // =========================================================================
+      // 4. Computer-Vision Pipeline (Warpage, Salt Segmentation, CIE L*a*b* 4x2)
+      // =========================================================================
+      function runCVPipeline() {
+        const W = cleanTestCanvas.width, H = cleanTestCanvas.height;
+        const imgData = cleanTestCtx.getImageData(0, 0, W, H);
+        const data = imgData.data;
+
+        // Estimate corner background color
+        const corners = [
+          [4, 4], [W - 5, 4], [4, H - 5], [W - 5, H - 5]
+        ];
+        let bgR = 0, bgG = 0, bgB = 0;
+        for (const [cx, cy] of corners) {
+          const i = (cy * W + cx) * 4;
+          bgR += data[i]; bgG += data[i + 1]; bgB += data[i + 2];
+        }
+        bgR /= 4; bgG /= 4; bgB /= 4;
+
+        const isBrickPixel = (x, y) => {
+          const i = (y * W + x) * 4;
+          const dr = data[i] - bgR, dg = data[i + 1] - bgG, db = data[i + 2] - bgB;
+          return (dr * dr + dg * dg + db * db) > 900; // color distance > 30
+        };
+
+        // Find horizontal span of brick
+        let xStart = W, xEnd = 0;
+        for (let y = Math.floor(H * 0.25); y <= Math.floor(H * 0.75); y += 4) {
+          for (let x = 0; x < W; x++) {
+            if (isBrickPixel(x, y)) {
+              if (x < xStart) xStart = x;
+              if (x > xEnd) xEnd = x;
+            }
+          }
+        }
+
+        // Fallback if full-frame photo has no distinct background
+        if (xEnd - xStart < W * 0.25) {
+          xStart = Math.floor(W * 0.05);
+          xEnd = Math.floor(W * 0.95);
+        }
+
+        // Inset 6px from corners to avoid rounded/beveled end noise
+        const traceX0 = Math.min(xEnd - 20, xStart + 6);
+        const traceX1 = Math.max(traceX0 + 20, xEnd - 6);
+        const spanPx = Math.max(40, traceX1 - traceX0);
+        const mmPerPx = BRICK_SPEC.lengthMm / spanPx;
+        state.cv.scalePxPerMm = 1 / mmPerPx;
+
+        // Trace top and bottom longitudinal edges
+        const rawTop = [];
+        const rawBot = [];
+        for (let x = traceX0; x <= traceX1; x++) {
+          let tY = -1, bY = -1;
+          for (let y = 2; y < H - 2; y++) {
+            if (isBrickPixel(x, y)) { tY = y; break; }
+          }
+          for (let y = H - 3; y >= 2; y--) {
+            if (isBrickPixel(x, y)) { bY = y; break; }
+          }
+          if (tY === -1) tY = Math.floor(H * 0.12);
+          if (bY === -1) bY = Math.floor(H * 0.88);
+          rawTop.push(tY);
+          rawBot.push(bY);
+        }
+
+        // Light moving-average smoothing (window = 7) to reject 1px dust noise
+        const smooth = arr => arr.map((_, idx) => {
+          let s = 0, c = 0;
+          for (let k = -3; k <= 3; k++) {
+            if (idx + k >= 0 && idx + k < arr.length) {
+              s += arr[idx + k]; c++;
+            }
+          }
+          return s / c;
+        });
+
+        const topContour = smooth(rawTop);
+        const botContour = smooth(rawBot);
+
+        // Straight endpoint datum lines
+        const topY0 = topContour[0], topY1 = topContour[topContour.length - 1];
+        const botY0 = botContour[0], botY1 = botContour[botContour.length - 1];
+
+        let maxTopPx = 0, maxTopIdx = 0;
+        let maxBotPx = 0, maxBotIdx = 0;
+        const datumTop = [];
+        const datumBot = [];
+
+        for (let i = 0; i < topContour.length; i++) {
+          const u = i / Math.max(1, topContour.length - 1);
+          const dt = topY0 + (topY1 - topY0) * u;
+          const db = botY0 + (botY1 - botY0) * u;
+          datumTop.push(dt);
+          datumBot.push(db);
+
+          const devT = Math.abs(topContour[i] - dt);
+          const devB = Math.abs(botContour[i] - db);
+          if (devT > maxTopPx) { maxTopPx = devT; maxTopIdx = i; }
+          if (devB > maxBotPx) { maxBotPx = devB; maxBotIdx = i; }
+        }
+
+        const topBowMm = maxTopPx * mmPerPx;
+        const botBowMm = maxBotPx * mmPerPx;
+        const maxBowMm = Math.max(topBowMm, botBowMm);
+        const warpageStatus = maxBowMm <= 2.0 ? "Pass" : (maxBowMm <= 3.5 ? "Warning" : "Reject");
+
+        // Bounding box for interior salt & 4x2 Lab grid
+        const minTopY = Math.min(...topContour);
+        const maxBotY = Math.max(...botContour);
+        const yInt0 = Math.max(0, Math.round(minTopY + 5));
+        const yInt1 = Math.min(H - 1, Math.round(maxBotY - 5));
+
+        // Reference clay body luminance
+        const refLum = rgbLuminance(state.refRgb.r, state.refRgb.g, state.refRgb.b);
+
+        // Segment Efflorescence Salt Pixels (high luminance + low saturation)
+        const saltMask = new Uint8Array(W * H);
+        let brickPxCount = 0;
+        let saltPxCount = 0;
+
+        // Also accumulate 4x2 spatial grid RGB sums for CIE L*a*b*
+        const zoneStats = Array.from({ length: 8 }, () => ({ r: 0, g: 0, b: 0, n: 0 }));
+
+        for (let i = 0; i < topContour.length; i++) {
+          const x = traceX0 + i;
+          const colTop = Math.round(topContour[i]) + 4;
+          const colBot = Math.round(botContour[i]) - 4;
+          const gx = Math.min(3, Math.floor(((x - traceX0) / spanPx) * 4));
+
+          for (let y = colTop; y <= colBot; y++) {
+            if (y < 0 || y >= H) continue;
+            const p = (y * W + x) * 4;
+            const r = data[p], g = data[p + 1], b = data[p + 2];
+            brickPxCount++;
+
+            const lum = rgbLuminance(r, g, b);
+            const sat = rgbSaturationHSV(r, g, b);
+            // High-luminance + low-saturation whitish salt vs reference clay body
+            if (lum >= Math.max(0.67, refLum + 0.19) && sat <= 0.23) {
+              saltMask[y * W + x] = 1;
+              saltPxCount++;
+            }
+
+            const gy = Math.min(1, Math.floor(((y - colTop) / Math.max(1, colBot - colTop)) * 2));
+            const zIdx = gy * 4 + gx;
+            zoneStats[zIdx].r += r;
+            zoneStats[zIdx].g += g;
+            zoneStats[zIdx].b += b;
+            zoneStats[zIdx].n++;
+          }
+        }
+
+        let saltPct = brickPxCount > 0 ? (saltPxCount / brickPxCount) * 100 : 0;
+        if (saltPct < 0.35) saltPct = 0.0; // reject sub-0.35% specular noise
+
+        let saltClass = "Nil";
+        if (saltPct === 0) saltClass = "Nil";
+        else if (saltPct < 10) saltClass = "Slight";
+        else if (saltPct <= 50) saltClass = "Moderate";
+        else saltClass = "Heavy";
+
+        // Compute 4x2 CIE L*a*b* Delta E
+        const zones = zoneStats.map((z, idx) => {
+          const n = Math.max(1, z.n);
+          const lab = rgbToLab(z.r / n, z.g / n, z.b / n);
+          const dE = deltaE76(lab, state.refLab);
+          const dL = lab.L - state.refLab.L;
+          return { idx: idx + 1, lab, dE, dL };
+        });
+
+        const dEs = zones.map(z => z.dE);
+        const meanDE = dEs.reduce((a, b) => a + b, 0) / 8;
+        const maxDE = Math.max(...dEs);
+        const minDE = Math.min(...dEs);
+        const varianceDE = dEs.reduce((acc, v) => acc + (v - meanDE) ** 2, 0) / 8;
+        const stdDE = Math.sqrt(varianceDE);
+        const meanDL = zones.reduce((a, z) => a + z.dL, 0) / 8;
+
+        const firingUniformityPct = Math.max(0, Math.min(100, 100 - (meanDE * 1.9 + stdDE * 2.4)));
+
+        let kilnDiagnosis = "Uniformly Fired";
+        if (stdDE >= 3.6 || (maxDE - minDE) >= 8.5) {
+          kilnDiagnosis = "Uneven Kiln Hotspots";
+        } else if (meanDL >= 6.5 && meanDE >= 6.0) {
+          kilnDiagnosis = "Under-Fired / Chalky";
+        } else if (meanDL <= -6.5 && meanDE >= 6.0) {
+          kilnDiagnosis = "Over-Fired / Vitrified";
+        } else if (meanDE >= 6.5) {
+          kilnDiagnosis = meanDL >= 0 ? "Under-Fired / Chalky" : "Over-Fired / Vitrified";
+        }
+
+        state.cv = {
+          topBowMm,
+          botBowMm,
+          maxBowMm,
+          warpageStatus,
+          saltPct,
+          saltClass,
+          firingUniformityPct,
+          meanDeltaE: meanDE,
+          maxDeltaE: maxDE,
+          kilnDiagnosis,
+          zones,
+          scalePxPerMm: state.cv.scalePxPerMm,
+          analysisData: {
+            traceX0, traceX1, yInt0, yInt1,
+            topContour, botContour, datumTop, datumBot,
+            maxTopIdx, maxBotIdx, topBowMm, botBowMm,
+            saltMask
+          }
+        };
+
+        renderTestCanvasWithOverlay();
+        updateCVUI();
+        syncCVToCalculators();
+        recomputeFusionAndRender();
+      }
+
+      // =========================================================================
+      // 5. Test Canvas Overlay Renderer
+      // =========================================================================
+      function renderTestCanvasWithOverlay() {
+        const W = testCanvas.width, H = testCanvas.height;
+        testCtx.clearRect(0, 0, W, H);
+        testCtx.drawImage(cleanTestCanvas, 0, 0);
+
+        const mode = state.overlay;
+        const a = state.cv.analysisData;
+        if (!a || mode === "clean") return;
+
+        // A. Salt Mask Overlay
+        if (mode === "salt" || mode === "all") {
+          const overlayImg = testCtx.getImageData(0, 0, W, H);
+          const od = overlayImg.data;
+          const mask = a.saltMask;
+          for (let i = 0; i < mask.length; i++) {
+            if (mask[i]) {
+              const p = i * 4;
+              // Vivid magenta-cyan highlight blend
+              od[p] = clampByte(od[p] * 0.35 + 232 * 0.65);
+              od[p + 1] = clampByte(od[p + 1] * 0.35 + 121 * 0.65);
+              od[p + 2] = clampByte(od[p + 2] * 0.35 + 249 * 0.65);
+            }
+          }
+          testCtx.putImageData(overlayImg, 0, 0);
+        }
+
+        // B. 4x2 Firing Zones Overlay
+        if (mode === "firing" || mode === "all") {
+          const gx0 = a.traceX0;
+          const gxW = (a.traceX1 - a.traceX0) / 4;
+          const gy0 = a.yInt0;
+          const gyH = (a.yInt1 - a.yInt0) / 2;
+
+          testCtx.save();
+          testCtx.font = "700 12px ui-monospace, Menlo, Consolas, monospace";
+          for (let row = 0; row < 2; row++) {
+            for (let col = 0; col < 4; col++) {
+              const z = state.cv.zones[row * 4 + col];
+              if (!z) continue;
+              const rx = gx0 + col * gxW;
+              const ry = gy0 + row * gyH;
+              const color = z.dE < 5 ? "#22c55e" : (z.dE < 11 ? "#f59e0b" : "#ef4444");
+
+              testCtx.fillStyle = z.dE < 5 ? "rgba(34,197,94,0.08)" : (z.dE < 11 ? "rgba(245,158,11,0.16)" : "rgba(239,68,68,0.22)");
+              testCtx.fillRect(rx, ry, gxW, gyH);
+
+              testCtx.strokeStyle = color;
+              testCtx.lineWidth = 1.5;
+              testCtx.strokeRect(rx + 1, ry + 1, gxW - 2, gyH - 2);
+
+              // Pill label inside cell
+              testCtx.fillStyle = "rgba(11, 14, 19, 0.78)";
+              testCtx.fillRect(rx + 8, ry + 8, 86, 22);
+              testCtx.fillStyle = color;
+              testCtx.fillText(`Z${z.idx} ΔE ${z.dE.toFixed(1)}`, rx + 13, ry + 23);
+            }
+          }
+          testCtx.restore();
+        }
+
+        // C. Warpage Curve Overlay
+        if (mode === "warpage" || mode === "all") {
+          testCtx.save();
+          // Ideal straight endpoint datum lines
+          testCtx.strokeStyle = "#38bdf8";
+          testCtx.lineWidth = 2;
+          testCtx.setLineDash([7, 5]);
+
+          testCtx.beginPath();
+          testCtx.moveTo(a.traceX0, a.datumTop[0]);
+          testCtx.lineTo(a.traceX1, a.datumTop[a.datumTop.length - 1]);
+          testCtx.stroke();
+
+          testCtx.beginPath();
+          testCtx.moveTo(a.traceX0, a.datumBot[0]);
+          testCtx.lineTo(a.traceX1, a.datumBot[a.datumBot.length - 1]);
+          testCtx.stroke();
+
+          // Detected bowed edge contours
+          testCtx.setLineDash([]);
+          testCtx.strokeStyle = "#f59e0b";
+          testCtx.lineWidth = 2.5;
+
+          testCtx.beginPath();
+          for (let i = 0; i < a.topContour.length; i++) {
+            const px = a.traceX0 + i;
+            if (i === 0) testCtx.moveTo(px, a.topContour[i]);
+            else testCtx.lineTo(px, a.topContour[i]);
+          }
+          testCtx.stroke();
+
+          testCtx.beginPath();
+          for (let i = 0; i < a.botContour.length; i++) {
+            const px = a.traceX0 + i;
+            if (i === 0) testCtx.moveTo(px, a.botContour[i]);
+            else testCtx.lineTo(px, a.botContour[i]);
+          }
+          testCtx.stroke();
+
+          // Max Deflection Indicator Callout
+          const useTop = a.topBowMm >= a.botBowMm;
+          const idx = useTop ? a.maxTopIdx : a.maxBotIdx;
+          const xMax = a.traceX0 + idx;
+          const yDatum = useTop ? a.datumTop[idx] : a.datumBot[idx];
+          const yEdge = useTop ? a.topContour[idx] : a.botContour[idx];
+
+          testCtx.strokeStyle = "#ef4444";
+          testCtx.lineWidth = 2.5;
+          testCtx.beginPath();
+          testCtx.moveTo(xMax, yDatum);
+          testCtx.lineTo(xMax, yEdge);
+          testCtx.stroke();
+
+          // Endpoints circles
+          testCtx.fillStyle = "#ef4444";
+          testCtx.beginPath(); testCtx.arc(xMax, yEdge, 4.5, 0, Math.PI * 2); testCtx.fill();
+          testCtx.fillStyle = "#38bdf8";
+          testCtx.beginPath(); testCtx.arc(xMax, yDatum, 4, 0, Math.PI * 2); testCtx.fill();
+
+          // Callout label
+          const label = `Max Bow: ${state.cv.maxBowMm.toFixed(2)} mm (${state.cv.warpageStatus})`;
+          const lx = Math.max(16, Math.min(W - 235, xMax - 105));
+          const ly = useTop ? Math.max(8, yEdge - 28) : Math.min(H - 28, yEdge + 10);
+          testCtx.fillStyle = "rgba(11, 14, 19, 0.90)";
+          testCtx.strokeStyle = state.cv.warpageStatus === "Pass" ? "#22c55e" : (state.cv.warpageStatus === "Warning" ? "#f59e0b" : "#ef4444");
+          testCtx.lineWidth = 1.5;
+          testCtx.fillRect(lx, ly, 224, 22);
+          testCtx.strokeRect(lx, ly, 224, 22);
+          testCtx.fillStyle = "#f1f5f9";
+          testCtx.font = "700 11.5px ui-monospace, Menlo, Consolas, monospace";
+          testCtx.fillText(label, lx + 8, ly + 15);
+          testCtx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 6. Module 02: 3-Point Acoustic Tap Mapping & Q-Factor Resonance
+      // =========================================================================
+      function getPresetAcousticProfile(preset) {
+        if (preset === "class1") {
+          return [
+            { name: "Left End", f0: 1955, df: 55 },
+            { name: "Center", f0: 1920, df: 56 },
+            { name: "Right End", f0: 1945, df: 56 }
+          ];
+        }
+        if (preset === "warped_efflorescence") {
+          return [
+            { name: "Left End", f0: 1620, df: 105 },
+            { name: "Center", f0: 1380, df: 158 },
+            { name: "Right End", f0: 1590, df: 112 }
+          ];
+        }
+        if (preset === "underfired") {
+          return [
+            { name: "Left End", f0: 1280, df: 165 },
+            { name: "Center", f0: 1210, df: 180 },
+            { name: "Right End", f0: 1265, df: 170 }
+          ];
+        }
+        if (preset === "overfired") {
+          return [
+            { name: "Left End", f0: 2140, df: 68 },
+            { name: "Center", f0: 1740, df: 145 }, // micro-fissure damping at center
+            { name: "Right End", f0: 2110, df: 72 }
+          ];
+        }
+        return [
+          { name: "Left End", f0: 1840, df: 72 },
+          { name: "Center", f0: 1785, df: 80 },
+          { name: "Right End", f0: 1810, df: 76 }
+        ];
+      }
+
+      function applyAcousticProfile(preset) {
+        const prof = getPresetAcousticProfile(preset);
+        state.acoustic.points = prof.map(p => ({
+          name: p.name,
+          f0: p.f0,
+          df: p.df,
+          q: +(p.f0 / p.df).toFixed(1)
+        }));
+        summarizeAcoustic();
+      }
+
+      function playSynthesizedTap(pointIdx) {
+        const pt = state.acoustic.points[pointIdx];
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!state.acoustic.audioCtx && AudioCtx) {
+            state.acoustic.audioCtx = new AudioCtx();
+          }
+          const ctx = state.acoustic.audioCtx;
+          if (ctx) {
+            if (ctx.state === "suspended") ctx.resume();
+            const now = ctx.currentTime;
+            const decay = Math.max(0.08, Math.min(0.65, pt.q / 60));
+
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc1.type = "sine";
+            osc2.type = "triangle";
+            osc1.frequency.setValueAtTime(pt.f0, now);
+            osc2.frequency.setValueAtTime(pt.f0 * 1.48, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.32, now + 0.005);
+            gain.gain.exponentialRampToValueAtTime(0.0005, now + decay);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(ctx.destination);
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + decay + 0.02);
+            osc2.stop(now + decay + 0.02);
+          }
+        } catch (_) { /* ignore autoplay restrictions */ }
+
+        state.acoustic.activeIdx = pointIdx;
+        // Slight realistic measurement jitter per tap
+        const jitterF = Math.round((Math.random() - 0.5) * 16);
+        const jitterDf = Math.round((Math.random() - 0.5) * 4);
+        pt.f0 = Math.max(600, pt.f0 + jitterF);
+        pt.df = Math.max(25, pt.df + jitterDf);
+        pt.q = +(pt.f0 / pt.df).toFixed(1);
+
+        summarizeAcoustic();
+        recomputeFusionAndRender();
+      }
+
+      function summarizeAcoustic() {
+        const qs = state.acoustic.points.map(p => p.q);
+        const meanQ = qs.reduce((a, b) => a + b, 0) / 3;
+        const spreadQ = Math.max(...qs) - Math.min(...qs);
+
+        let diag = "Clear Ring";
+        if (meanQ < 12 || spreadQ > 12) diag = "Dull / Internal Crack";
+        else if (meanQ < 22 || spreadQ > 6) diag = "Damped / Borderline";
+
+        state.acoustic.meanQ = meanQ;
+        state.acoustic.spreadQ = spreadQ;
+        state.acoustic.diagnosis = diag;
+
+        for (let i = 0; i < 3; i++) {
+          const p = state.acoustic.points[i];
+          document.getElementById(`tapQ${i}`).textContent = `Q = ${p.q.toFixed(1)}`;
+          document.getElementById(`tapF${i}`).textContent = `${p.f0} Hz • Δf ${p.df} Hz`;
+          document.getElementById(`tapBtn${i}`).classList.toggle("tapped", i === state.acoustic.activeIdx);
+        }
+        document.getElementById("valMeanQ").textContent = meanQ.toFixed(1);
+        document.getElementById("valSpreadQ").textContent = spreadQ.toFixed(1);
+        const diagEl = document.getElementById("valAcousticDiag");
+        diagEl.textContent = diag;
+        diagEl.style.color = diag === "Clear Ring" ? "#86efac" : (diag === "Damped / Borderline" ? "#fcd34d" : "#fca5a5");
+
+        drawFFTSpectrum(state.acoustic.points[state.acoustic.activeIdx]);
+      }
+
+      function drawFFTSpectrum(pt) {
+        const W = fftCanvas.width, H = fftCanvas.height;
+        const ctx = fftCtx;
+        ctx.fillStyle = "#0a0e14";
+        ctx.fillRect(0, 0, W, H);
+
+        // Grid
+        ctx.strokeStyle = "#1b2434";
+        ctx.lineWidth = 1;
+        for (let x = 60; x < W; x += 90) {
+          ctx.beginPath(); ctx.moveTo(x, 10); ctx.lineTo(x, H - 22); ctx.stroke();
+        }
+        for (let y = 25; y < H - 22; y += 32) {
+          ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(W - 12, y); ctx.stroke();
+        }
+
+        // Lorentzian resonance peak centered at pt.f0 with FWHM = pt.df (400..3200 Hz)
+        const fMin = 400, fMax = 3200;
+        const gamma = pt.df / 2;
+        const peakY = 26;
+        const baseY = H - 26;
+
+        ctx.beginPath();
+        for (let px = 12; px <= W - 12; px++) {
+          const freq = fMin + ((px - 12) / (W - 24)) * (fMax - fMin);
+          const mag = (gamma * gamma) / ((freq - pt.f0) ** 2 + gamma * gamma);
+          // Secondary overtone
+          const mag2 = 0.25 * (gamma * gamma) / ((freq - pt.f0 * 1.48) ** 2 + (gamma * 1.3) ** 2);
+          const total = Math.min(1, mag + mag2);
+          const y = baseY - total * (baseY - peakY);
+          if (px === 12) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // -3 dB half-power line (0.5 height in power => 0.707 amplitude, using Lorentzian 0.5 marker)
+        const y3db = baseY - 0.5 * (baseY - peakY);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.75)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(12, y3db);
+        ctx.lineTo(W - 12, y3db);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 11px ui-monospace, Menlo, Consolas, monospace";
+        ctx.fillText(`Active: ${pt.name} | f₀ = ${pt.f0} Hz | Δf(-3dB) = ${pt.df} Hz | Q = ${pt.q.toFixed(1)}`, 16, 17);
+        ctx.fillText("400 Hz", 14, H - 7);
+        ctx.fillText("1800 Hz", W / 2 - 24, H - 7);
+        ctx.fillText("3200 Hz", W - 58, H - 7);
+      }
+
+      async function toggleLiveMic() {
+        const btn = document.getElementById("btnMicTap");
+        if (state.acoustic.micActive) {
+          if (state.acoustic.micStream) {
+            state.acoustic.micStream.getTracks().forEach(t => t.stop());
+          }
+          state.acoustic.micActive = false;
+          btn.textContent = "Mic Listen: OFF";
+          btn.classList.remove("active");
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          state.acoustic.micStream = stream;
+          state.acoustic.micActive = true;
+          btn.textContent = "Mic Listen: ON";
+          btn.classList.add("active");
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = state.acoustic.audioCtx || new AudioCtx();
+          state.acoustic.audioCtx = ctx;
+          const src = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 2048;
+          src.connect(analyser);
+          const bins = new Float32Array(analyser.frequencyBinCount);
+          const nyquist = ctx.sampleRate / 2;
+
+          const poll = () => {
+            if (!state.acoustic.micActive) return;
+            analyser.getFloatFrequencyData(bins);
+            let maxDb = -120, maxIdx = 0;
+            const minBin = Math.floor((500 / nyquist) * bins.length);
+            const maxBin = Math.floor((3000 / nyquist) * bins.length);
+            for (let i = minBin; i < maxBin; i++) {
+              if (bins[i] > maxDb) { maxDb = bins[i]; maxIdx = i; }
+            }
+            if (maxDb > -42) {
+              const f0 = Math.round((maxIdx / bins.length) * nyquist);
+              // Estimate -3dB bandwidth around peak
+              let left = maxIdx, right = maxIdx;
+              while (left > minBin && bins[left] > maxDb - 3) left--;
+              while (right < maxBin && bins[right] > maxDb - 3) right++;
+              const df = Math.max(30, Math.round(((right - left) / bins.length) * nyquist));
+              const pt = state.acoustic.points[state.acoustic.activeIdx];
+              pt.f0 = f0;
+              pt.df = df;
+              pt.q = +(f0 / df).toFixed(1);
+              summarizeAcoustic();
+              recomputeFusionAndRender();
+            }
+            requestAnimationFrame(poll);
+          };
+          poll();
+          showToast("Live microphone listening for tap transient...");
+        } catch (err) {
+          showToast("Microphone unavailable or permission denied — using Acoustic Tap Simulator.");
+        }
+      }
+
+      // =========================================================================
+      // 7. Module 03: IS 3495 / IS 1077 Lab Calculators & Auto-Sync
+      // =========================================================================
+      function setLabPresetDefaults(preset) {
+        if (preset === "class1") {
+          document.getElementById("inpLoadKn").value = 360;
+          document.getElementById("inpDryG").value = 2950;
+          document.getElementById("inpWetG").value = 3307;
+          document.getElementById("inpDim20L").value = 4605;
+          document.getElementById("inpDim20W").value = 2204;
+        } else if (preset === "warped_efflorescence") {
+          document.getElementById("inpLoadKn").value = 215;
+          document.getElementById("inpDryG").value = 2820;
+          document.getElementById("inpWetG").value = 3360;
+          document.getElementById("inpDim20L").value = 4665;
+          document.getElementById("inpDim20W").value = 2235;
+        } else if (preset === "underfired") {
+          document.getElementById("inpLoadKn").value = 145;
+          document.getElementById("inpDryG").value = 2760;
+          document.getElementById("inpWetG").value = 3395;
+          document.getElementById("inpDim20L").value = 4640;
+          document.getElementById("inpDim20W").value = 2218;
+        } else if (preset === "overfired") {
+          document.getElementById("inpLoadKn").value = 410;
+          document.getElementById("inpDryG").value = 3040;
+          document.getElementById("inpWetG").value = 3265;
+          document.getElementById("inpDim20L").value = 4540;
+          document.getElementById("inpDim20W").value = 2170;
+        } else if (preset === "hotspots") {
+          document.getElementById("inpLoadKn").value = 275;
+          document.getElementById("inpDryG").value = 2900;
+          document.getElementById("inpWetG").value = 3340;
+          document.getElementById("inpDim20L").value = 4615;
+          document.getElementById("inpDim20W").value = 2208;
+        }
+        recalcLabMetrics();
+      }
+
+      function syncCVToCalculators() {
+        document.getElementById("outSyncBow").textContent = `${state.cv.maxBowMm.toFixed(2)} mm (${state.cv.warpageStatus})`;
+        const mode = document.getElementById("selEffMode").value;
+        state.lab.effMode = mode;
+        const manualSel = document.getElementById("selEffManual");
+        manualSel.disabled = mode === "auto";
+
+        const effClass = mode === "auto" ? state.cv.saltClass : manualSel.value;
+        state.lab.effClass = effClass;
+
+        document.getElementById("effSyncModeBadge").textContent = mode === "auto" ? "CV SYNCED" : "MANUAL";
+        document.getElementById("outEffPct").textContent = `${state.cv.saltPct.toFixed(1)}%`;
+
+        const pill = document.getElementById("outEffClass");
+        const labels = { Nil: "Nil (0%)", Slight: "Slight (<10%)", Moderate: "Moderate (10–50%)", Heavy: "Heavy (>50%)" };
+        pill.textContent = labels[effClass] || effClass;
+        pill.className = "badge " + (effClass === "Nil" ? "badge-pass" : (effClass === "Slight" ? "badge-warn" : "badge-fail"));
+      }
+
+      function recalcLabMetrics() {
+        const loadKn = Math.max(1, parseFloat(document.getElementById("inpLoadKn").value) || 0);
+        const area = Math.max(100, parseFloat(document.getElementById("inpBedArea").value) || 25300);
+        const mpa = (loadKn * 1000) / area;
+        state.lab.compMpa = mpa;
+
+        // IS 1077 Classes
+        const classes = [35, 30, 25, 20, 17.5, 15, 12.5, 10, 7.5, 5, 3.5];
+        const matched = classes.find(c => mpa >= c);
+        const compClass = matched ? `Class ${matched}` : "Below 3.5";
+        state.lab.compClass = compClass;
+
+        document.getElementById("outCompMpa").textContent = `${mpa.toFixed(2)} MPa`;
+        document.getElementById("outCompClass").textContent = compClass;
+        document.getElementById("is1077ClassTag").textContent = `IS 1077: ${compClass}`;
+
+        const compBadge = document.getElementById("compBadge");
+        if (mpa >= 10.0) { compBadge.className = "badge badge-pass"; compBadge.textContent = "CLASS 1 PASS"; }
+        else if (mpa >= 3.5) { compBadge.className = "badge badge-warn"; compBadge.textContent = "LOW GRADE"; }
+        else { compBadge.className = "badge badge-fail"; compBadge.textContent = "FAIL (<3.5)"; }
+
+        // Water Absorption
+        const m1 = Math.max(1, parseFloat(document.getElementById("inpDryG").value) || 1);
+        const m2 = Math.max(m1, parseFloat(document.getElementById("inpWetG").value) || m1);
+        const absPct = ((m2 - m1) / m1) * 100;
+        const limit = mpa > 12.5 ? 15 : 20;
+        const absPass = absPct <= limit;
+        state.lab.absPct = absPct;
+        state.lab.absPass = absPass;
+
+        document.getElementById("outAbsPct").textContent = `${absPct.toFixed(2)}%`;
+        document.getElementById("outAbsNote").textContent = `Limit ≤ ${limit}%`;
+        const absBadge = document.getElementById("absBadge");
+        absBadge.className = "badge " + (absPass ? "badge-pass" : "badge-fail");
+        absBadge.textContent = absPass ? `PASS (≤${limit}%)` : `FAIL (>${limit}%)`;
+
+        // 20-brick tolerance (IS 1077 modular 230x110: +/-80mm L, +/-40mm W across 20 bricks)
+        const dL = parseFloat(document.getElementById("inpDim20L").value) || 4600;
+        const dW = parseFloat(document.getElementById("inpDim20W").value) || 2200;
+        const inTol = Math.abs(dL - 4600) <= 80 && Math.abs(dW - 2200) <= 40;
+        state.lab.dimInTolerance = inTol;
+        const dimBadge = document.getElementById("dimBadge");
+        dimBadge.className = "badge " + (inTol ? "badge-pass" : "badge-fail");
+        dimBadge.textContent = inTol ? "IN TOLERANCE" : "OUT OF SPEC";
+
+        syncCVToCalculators();
+        recomputeFusionAndRender();
+      }
+
+      // =========================================================================
+      // 8. UI Updaters & Combined Severity Fusion Engine
+      // =========================================================================
+      function updateCVUI() {
+        const cv = state.cv;
+        document.getElementById("calibrationTag").textContent = `Scale: ${cv.scalePxPerMm.toFixed(2)} px/mm`;
+        document.getElementById("valTopBow").textContent = `${cv.topBowMm.toFixed(2)} mm`;
+        document.getElementById("valBotBow").textContent = `${cv.botBowMm.toFixed(2)} mm`;
+        document.getElementById("valMaxBow").textContent = `${cv.maxBowMm.toFixed(2)} mm`;
+
+        const wBadge = document.getElementById("warpageStatusBadge");
+        if (cv.warpageStatus === "Pass") {
+          wBadge.className = "badge badge-pass"; wBadge.textContent = "PASS (≤ 2.0 mm)";
+        } else if (cv.warpageStatus === "Warning") {
+          wBadge.className = "badge badge-warn"; wBadge.textContent = "WARNING (2.1–3.5 mm)";
+        } else {
+          wBadge.className = "badge badge-fail"; wBadge.textContent = "REJECT (> 3.5 mm)";
+        }
+
+        // Salt
+        document.getElementById("valSaltPct").textContent = `${cv.saltPct.toFixed(1)}%`;
+        document.getElementById("valSaltClass").textContent = cv.saltClass;
+        const sBadge = document.getElementById("saltStatusBadge");
+        const sLabels = { Nil: "NIL (0%)", Slight: "SLIGHT (<10%)", Moderate: "MODERATE (10–50%)", Heavy: "HEAVY (>50%)" };
+        sBadge.textContent = sLabels[cv.saltClass];
+        sBadge.className = "badge " + (cv.saltClass === "Nil" ? "badge-pass" : (cv.saltClass === "Slight" ? "badge-warn" : "badge-fail"));
+
+        // Color & Firing Uniformity
+        document.getElementById("valUniformity").textContent = `${cv.firingUniformityPct.toFixed(1)}%`;
+        document.getElementById("valMeanDE").textContent = cv.meanDeltaE.toFixed(2);
+        document.getElementById("valMaxDE").textContent = cv.maxDeltaE.toFixed(2);
+        const kBadge = document.getElementById("kilnDiagBadge");
+        kBadge.textContent = cv.kilnDiagnosis;
+        kBadge.className = "badge " + (cv.kilnDiagnosis === "Uniformly Fired" ? "badge-pass" : (cv.firingUniformityPct >= 65 ? "badge-warn" : "badge-fail"));
+
+        const grid = document.getElementById("zoneGridMini");
+        grid.innerHTML = cv.zones.map(z => {
+          const clr = z.dE < 5 ? "#86efac" : (z.dE < 11 ? "#fcd34d" : "#fca5a5");
+          return `<div class="zone-cell">
+            <div class="z-id">Zone ${z.idx}</div>
+            <div class="z-de" style="color:${clr};">ΔE ${z.dE.toFixed(1)}</div>
+          </div>`;
+        }).join("");
+      }
+
+      function recomputeFusionAndRender() {
+        const cv = state.cv;
+        const ac = state.acoustic;
+        const lb = state.lab;
+
+        // Severity sub-scores (each 0..100, weighted into final 0..100 severity)
+        const warpSev = cv.maxBowMm <= 2.0 ? (cv.maxBowMm / 2.0) * 20 : (cv.maxBowMm <= 3.5 ? 45 + ((cv.maxBowMm - 2.0) / 1.5) * 25 : Math.min(100, 75 + (cv.maxBowMm - 3.5) * 15));
+
+        const effMap = { Nil: 0, Slight: 30, Moderate: 68, Heavy: 95 };
+        const saltSev = Math.max(effMap[lb.effClass] || 0, Math.min(100, cv.saltPct * 1.6));
+
+        const colorSev = Math.min(100, Math.max(0, (100 - cv.firingUniformityPct) * 1.9));
+
+        const acousticSev = ac.meanQ >= 26 && ac.spreadQ <= 5
+          ? Math.max(0, (35 - ac.meanQ) * 1.5)
+          : Math.min(100, (30 - Math.min(30, ac.meanQ)) * 3 + ac.spreadQ * 2.5);
+
+        let labSev = 0;
+        if (lb.compMpa < 3.5) labSev += 70;
+        else if (lb.compMpa < 10.0) labSev += 35;
+        if (!lb.absPass) labSev += 30;
+        if (!lb.dimInTolerance) labSev += 20;
+        labSev = Math.min(100, labSev);
+
+        const parts = [
+          { name: "Warpage (25%)", w: 0.25, val: warpSev },
+          { name: "Efflorescence (20%)", w: 0.20, val: saltSev },
+          { name: "Color ΔE (15%)", w: 0.15, val: colorSev },
+          { name: "Acoustic Q (20%)", w: 0.20, val: acousticSev },
+          { name: "IS 3495 Lab (20%)", w: 0.20, val: labSev }
+        ];
+
+        let total = Math.round(parts.reduce((s, p) => s + p.w * p.val, 0));
+
+        // Hard rejection gates from IS 3495 / ASTM C67
+        const hardReject = cv.warpageStatus === "Reject" || lb.effClass === "Heavy" || lb.compMpa < 3.5 || ac.diagnosis === "Dull / Internal Crack";
+        if (hardReject && total < 65) total = 68;
+
+        let verdict = "PASS", verdictLabel = "PASS • CLASS 1", cls = "badge-pass";
+        let summary = "All geometry, salt, color uniformity, acoustic, and IS 3495 lab checks within Class 1 tolerances.";
+
+        if (hardReject || total >= 60) {
+          verdict = "REJECT"; verdictLabel = "REJECT • SUBSTANDARD"; cls = "badge-fail";
+          summary = "Critical failure detected (excessive warpage, heavy efflorescence, dull acoustic crack signature, or IS lab failure).";
+        } else if (total >= 28 || cv.warpageStatus === "Warning" || lb.effClass === "Moderate" || cv.kilnDiagnosis !== "Uniformly Fired") {
+          verdict = "WARNING"; verdictLabel = "WARNING • CLASS 2"; cls = "badge-warn";
+          summary = "Marginal deviation in flatness, salt deposits, or kiln firing uniformity. Downgrade to Class 2 / secondary masonry.";
+        }
+
+        state.fusion = { score: total, verdict, verdictLabel, parts };
+
+        // Top Ribbon
+        document.getElementById("overallSeverityNum").textContent = total;
+        const bar = document.getElementById("overallSeverityBar");
+        bar.style.width = `${total}%`;
+        bar.style.background = verdict === "PASS" ? "#22c55e" : (verdict === "WARNING" ? "#f59e0b" : "#ef4444");
+
+        const ob = document.getElementById("overallVerdictBadge");
+        ob.className = `badge ${cls}`;
+        ob.textContent = verdictLabel;
+        document.getElementById("verdictSummaryText").textContent = summary;
+
+        // KPI Tiles
+        document.getElementById("kpiWarpage").textContent = `${cv.maxBowMm.toFixed(2)} mm`;
+        const kw = document.getElementById("kpiWarpageBadge");
+        kw.textContent = cv.warpageStatus;
+        kw.className = "badge " + (cv.warpageStatus === "Pass" ? "badge-pass" : (cv.warpageStatus === "Warning" ? "badge-warn" : "badge-fail"));
+
+        document.getElementById("kpiSalt").textContent = `${cv.saltPct.toFixed(1)}%`;
+        const ks = document.getElementById("kpiSaltBadge");
+        ks.textContent = lb.effClass;
+        ks.className = "badge " + (lb.effClass === "Nil" ? "badge-pass" : (lb.effClass === "Slight" ? "badge-warn" : "badge-fail"));
+
+        document.getElementById("kpiUniformity").textContent = `${cv.firingUniformityPct.toFixed(1)}%`;
+        document.getElementById("kpiDeltaE").textContent = `ΔE ${cv.meanDeltaE.toFixed(1)}`;
+        const kk = document.getElementById("kpiKilnBadge");
+        kk.textContent = cv.kilnDiagnosis === "Uniformly Fired" ? "Uniform" : cv.kilnDiagnosis.split(" ")[0];
+        kk.className = "badge " + (cv.kilnDiagnosis === "Uniformly Fired" ? "badge-pass" : "badge-warn");
+
+        document.getElementById("kpiAcousticQ").textContent = ac.meanQ.toFixed(1);
+        document.getElementById("kpiAcousticHz").textContent = `${ac.points[1].f0} Hz`;
+        const ka = document.getElementById("kpiAcousticBadge");
+        ka.textContent = ac.diagnosis.split(" ")[0];
+        ka.className = "badge " + (ac.diagnosis === "Clear Ring" ? "badge-pass" : (ac.diagnosis === "Damped / Borderline" ? "badge-warn" : "badge-fail"));
+
+        document.getElementById("kpiLab").textContent = `${lb.compMpa.toFixed(1)} MPa`;
+        document.getElementById("kpiAbs").textContent = `Abs ${lb.absPct.toFixed(1)}%`;
+        const kl = document.getElementById("kpiLabBadge");
+        kl.textContent = lb.compClass;
+        kl.className = "badge " + (lb.compMpa >= 10 && lb.absPass ? "badge-pass" : (lb.compMpa >= 3.5 ? "badge-warn" : "badge-fail"));
+
+        // Fusion Breakdown Strip
+        document.getElementById("fusionBreakdown").innerHTML = parts.map(p => `
+          <div class="weight-pill">
+            <div class="wp-top"><span>${p.name}</span><span>${Math.round(p.val)}/100</span></div>
+            <div class="wp-bar"><div style="width:${Math.round(p.val)}%; background:${p.val < 30 ? "#22c55e" : (p.val < 65 ? "#f59e0b" : "#ef4444")};"></div></div>
+            <div class="wp-val">Contrib: +${(p.w * p.val).toFixed(1)} pts</div>
+          </div>
+        `).join("");
+      }
+
+      // =========================================================================
+      // 9. Module 04: Batch Inspection Ledger & CSV Export
+      // =========================================================================
+      function logCurrentSample() {
+        const sampleId = (document.getElementById("sampleIdInput").value || "BRK-000").trim();
+        const batchId = (document.getElementById("batchIdInput").value || "BATCH-01").trim();
+
+        const row = {
+          id: Date.now() + Math.random(),
+          sampleId,
+          batchId,
+          source: state.sourceLabel,
+          maxBowMm: +state.cv.maxBowMm.toFixed(2),
+          warpageStatus: state.cv.warpageStatus,
+          saltPct: +state.cv.saltPct.toFixed(1),
+          effClass: state.lab.effClass,
+          uniformityPct: +state.cv.firingUniformityPct.toFixed(1),
+          meanDeltaE: +state.cv.meanDeltaE.toFixed(2),
+          kilnDiagnosis: state.cv.kilnDiagnosis,
+          meanQ: +state.acoustic.meanQ.toFixed(1),
+          compMpa: +state.lab.compMpa.toFixed(2),
+          absPct: +state.lab.absPct.toFixed(2),
+          severity: state.fusion.score,
+          verdict: state.fusion.verdict
+        };
+        state.ledger.unshift(row);
+
+        // Auto-increment numeric suffix in Sample ID for fast operator workflow
+        const m = sampleId.match(/^(.*?)(\d+)$/);
+        if (m) {
+          const nextNum = String(parseInt(m[2], 10) + 1).padStart(m[2].length, "0");
+          document.getElementById("sampleIdInput").value = m[1] + nextNum;
+        }
+
+        renderLedger();
+        showToast(`Logged ${sampleId} (${row.verdict}) to Batch Ledger.`);
+      }
+
+      function renderLedger() {
+        const tbody = document.getElementById("ledgerTbody");
+        if (state.ledger.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="16" style="text-align:center; color: var(--text-2); padding: 18px;">No samples logged yet. Click "+ Log to Batch Ledger" above to record this inspection.</td></tr>`;
+          document.getElementById("ledgerStatsTag").textContent = "0 Logged";
+          return;
+        }
+
+        const passes = state.ledger.filter(r => r.verdict === "PASS").length;
+        const rate = Math.round((passes / state.ledger.length) * 100);
+        document.getElementById("ledgerStatsTag").textContent = `${state.ledger.length} Logged • ${rate}% Pass Rate`;
+
+        tbody.innerHTML = state.ledger.map((r, idx) => {
+          const vCls = r.verdict === "PASS" ? "badge-pass" : (r.verdict === "WARNING" ? "badge-warn" : "badge-fail");
+          const wCls = r.warpageStatus === "Pass" ? "badge-pass" : (r.warpageStatus === "Warning" ? "badge-warn" : "badge-fail");
+          return `<tr>
+            <td><strong>${escHtml(r.sampleId)}</strong></td>
+            <td>${escHtml(r.batchId)}</td>
+            <td>${escHtml(r.source)}</td>
+            <td>${r.maxBowMm.toFixed(2)}</td>
+            <td><span class="badge ${wCls}">${r.warpageStatus}</span></td>
+            <td>${r.saltPct.toFixed(1)}%</td>
+            <td>${r.effClass}</td>
+            <td>${r.uniformityPct.toFixed(1)}%</td>
+            <td>${r.meanDeltaE.toFixed(2)}</td>
+            <td>${escHtml(r.kilnDiagnosis)}</td>
+            <td>${r.meanQ.toFixed(1)}</td>
+            <td>${r.compMpa.toFixed(2)} MPa</td>
+            <td>${r.absPct.toFixed(2)}%</td>
+            <td><strong>${r.severity}</strong>/100</td>
+            <td><span class="badge ${vCls}">${r.verdict}</span></td>
+            <td><button onclick="window.__removeLedgerRow(${idx})" style="padding:3px 7px; font-size:11px;">Del</button></td>
+          </tr>`;
+        }).join("");
+      }
+
+      window.__removeLedgerRow = idx => {
+        state.ledger.splice(idx, 1);
+        renderLedger();
+      };
+
+      function escHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function csvCell(v) {
+        const s = String(v ?? "");
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }
+
+      function exportCSVReport() {
+        if (state.ledger.length === 0) {
+          logCurrentSample();
+        }
+        const headers = [
+          "Sample ID", "Batch ID", "Source",
+          "Max Bow (mm)", "Warpage Status (IS 3495/ASTM C67)",
+          "Efflorescence Salt Coverage (%)", "Efflorescence Class (IS 3495 Pt 3)",
+          "Firing Uniformity (%)", "Mean CIE L*a*b* Delta E", "Kiln Firing Diagnosis",
+          "3-Point Mean Q-Factor", "Compressive Strength (MPa)", "Water Absorption (%)",
+          "Combined Severity Score", "Final Verdict"
+        ];
+        const rows = state.ledger.map(r => [
+          r.sampleId, r.batchId, r.source,
+          r.maxBowMm.toFixed(2), r.warpageStatus,
+          r.saltPct.toFixed(1), r.effClass,
+          r.uniformityPct.toFixed(1), r.meanDeltaE.toFixed(2), r.kilnDiagnosis,
+          r.meanQ.toFixed(1), r.compMpa.toFixed(2), r.absPct.toFixed(2),
+          r.severity, r.verdict
+        ].map(csvCell).join(","));
+
+        const csv = [headers.map(csvCell).join(","), ...rows].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `brickguard_qc_report_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Batch CSV report downloaded.");
+      }
+
+      // =========================================================================
+      // 10. Event Wiring & Image Upload / Webcam Support
+      // =========================================================================
+      function selectPreset(preset) {
+        state.preset = preset;
+        state.sourceLabel = `Preset: ${PRESET_LABELS[preset] || preset}`;
+        document.getElementById("testCanvasLabel").textContent = `Test Brick Inspection (${state.sourceLabel})`;
+        document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === preset));
+        renderPresetBrick(preset);
+        applyAcousticProfile(preset);
+        setLabPresetDefaults(preset);
+        runCVPipeline();
+      }
+
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => selectPreset(btn.dataset.preset));
+      });
+
+      document.querySelectorAll(".overlay-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.overlay = btn.dataset.overlay;
+          document.querySelectorAll(".overlay-btn").forEach(b => b.classList.toggle("active", b === btn));
+          renderTestCanvasWithOverlay();
+        });
+      });
+
+      document.getElementById("btnReanalyze").addEventListener("click", () => {
+        runCVPipeline();
+        showToast("CV surface, warpage, salt & ΔE pipeline re-run.");
+      });
+
+      document.getElementById("uploadTestImage").addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          cleanTestCtx.fillStyle = "#0e131b";
+          cleanTestCtx.fillRect(0, 0, cleanTestCanvas.width, cleanTestCanvas.height);
+          // Fit image inside calibrated margin
+          const pad = 30;
+          const maxW = cleanTestCanvas.width - pad * 2;
+          const maxH = cleanTestCanvas.height - pad * 2;
+          const scale = Math.min(maxW / img.width, maxH / img.height);
+          const dw = img.width * scale, dh = img.height * scale;
+          cleanTestCtx.drawImage(img, (cleanTestCanvas.width - dw) / 2, (cleanTestCanvas.height - dh) / 2, dw, dh);
+
+          state.sourceLabel = `Photo: ${file.name}`;
+          document.getElementById("testCanvasLabel").textContent = `Test Brick Inspection (${state.sourceLabel})`;
+          document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+          runCVPipeline();
+          showToast(`Loaded & analyzed ${file.name}`);
+        };
+        img.src = URL.createObjectURL(file);
+      });
+
+      document.getElementById("uploadRefImage").addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          refCtx.drawImage(img, 0, 0, refCanvas.width, refCanvas.height);
+          computeReferenceClayStats();
+          runCVPipeline();
+          showToast("Updated Class 1 Reference Brick baseline.");
+        };
+        img.src = URL.createObjectURL(file);
+      });
+
+      // Webcam Capture
+      let camStream = null;
+      document.getElementById("btnWebcamCapture").addEventListener("click", async () => {
+        const drawer = document.getElementById("webcamDrawer");
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          document.getElementById("webcamVideo").srcObject = camStream;
+          drawer.style.display = "flex";
+        } catch (_) {
+          showToast("Camera unavailable or blocked — use Presets or Upload Test Photo.");
+        }
+      });
+
+      document.getElementById("btnSnapWebcam").addEventListener("click", () => {
+        const vid = document.getElementById("webcamVideo");
+        if (!vid.videoWidth) return;
+        cleanTestCtx.fillStyle = "#0e131b";
+        cleanTestCtx.fillRect(0, 0, cleanTestCanvas.width, cleanTestCanvas.height);
+        cleanTestCtx.drawImage(vid, 35, 35, 690, 330);
+        state.sourceLabel = "Live Camera Capture";
+        document.getElementById("testCanvasLabel").textContent = "Test Brick Inspection (Live Camera)";
+        runCVPipeline();
+        showToast("Captured frame and ran CV pipeline.");
+      });
+
+      document.getElementById("btnStopWebcam").addEventListener("click", () => {
+        if (camStream) camStream.getTracks().forEach(t => t.stop());
+        document.getElementById("webcamDrawer").style.display = "none";
+      });
+
+      // Acoustic Tap Buttons
+      document.querySelectorAll(".tap-zone-btn").forEach(btn => {
+        btn.addEventListener("click", () => playSynthesizedTap(Number(btn.dataset.tap)));
+      });
+
+      document.getElementById("btnAutoTapAll").addEventListener("click", () => {
+        playSynthesizedTap(0);
+        setTimeout(() => playSynthesizedTap(1), 220);
+        setTimeout(() => playSynthesizedTap(2), 440);
+      });
+
+      document.getElementById("btnMicTap").addEventListener("click", toggleLiveMic);
+
+      // Lab Calculators
+      ["inpLoadKn", "inpBedArea", "inpDryG", "inpWetG", "inpDim20L", "inpDim20W"].forEach(id => {
+        document.getElementById(id).addEventListener("input", recalcLabMetrics);
+      });
+      ["selEffMode", "selEffManual"].forEach(id => {
+        document.getElementById(id).addEventListener("change", () => {
+          syncCVToCalculators();
+          recomputeFusionAndRender();
+        });
+      });
+
+      // Ledger & Export
+      document.getElementById("btnLogSample").addEventListener("click", logCurrentSample);
+      document.getElementById("btnExportCsv").addEventListener("click", exportCSVReport);
+      document.getElementById("btnExportCsv2").addEventListener("click", exportCSVReport);
+      document.getElementById("btnClearLedger").addEventListener("click", () => {
+        state.ledger = [];
+        renderLedger();
+        showToast("Batch ledger cleared.");
+      });
+
+      // =========================================================================
+      // 11. Initialization & Seed Sample Ledger
+      // =========================================================================
+      drawReferenceBrick();
+      // Seed two representative batch entries so ledger & CSV are immediately demonstrable
+      selectPreset("warped_efflorescence");
+      document.getElementById("sampleIdInput").value = "BRK-102";
+      logCurrentSample();
+
+      selectPreset("class1");
+      document.getElementById("sampleIdInput").value = "BRK-103";
+      logCurrentSample();
+      document.getElementById("sampleIdInput").value = "BRK-104";
+    })();
+  </script>
+</body>
+</html>
